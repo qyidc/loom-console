@@ -1850,6 +1850,28 @@ def _serve_start_llama(pkg_path, port):
         time.sleep(0.5)
     return {"ok": False, "error": "llama-server 启动超时（120s）"}
 
+def serve_stop():
+    """停止引擎；任何内部异常都回退为按端口清理，避免上层拿到 500。"""
+    try:
+        return _serve_stop_impl()
+    except Exception as e:
+        log("[serve_stop] 内部异常，回退按端口清理: %s" % repr(e))
+        try:
+            port = int(load_config().get("serve_port") or 18080)
+            stopped = []
+            for pid in _port_pids(port):
+                img = _pid_image(pid)
+                if img and (("loom-serve" in img) or ("llama-server" in img)):
+                    _kill_pid(pid)
+                    stopped.append(pid)
+            with SERVE_LOCK:
+                SERVE["proc"] = None
+                SERVE["started_at"] = None
+            return {"ok": True, "note": "已回退清理", "stopped": stopped}
+        except Exception as e2:
+            return {"ok": False, "error": "停止失败: %s / %s" % (e, e2)}
+
+
 def _llama_status():
     """llama-server 的状态探测（/health + /v1/models）。"""
     port = int(load_config().get("serve_port") or 18080)
@@ -1877,7 +1899,7 @@ def _llama_status():
     return out
 
 
-def serve_stop():
+def _serve_stop_impl():
     with SERVE_LOCK:
         p = SERVE["proc"]
         if p is None or p.poll() is not None:
