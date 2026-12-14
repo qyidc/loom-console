@@ -1,18 +1,11 @@
 Loom 管理台 (Loom Console)
 Copyright 2026 qyidc
+Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-本项目采用 Apache License 2.0（见 LICENSE）。
+本仓库不包含以下第三方组件的代码或二进制，仅在运行时调用或依赖：
 
-第三方组件与上游说明
---------------------
-1. AMD Loom 运行时（loom-serve / loom-compile / loom-check 等，来自 ROCm/hrx-system
-   与 PyPI 包 hrx-loom）由 AMD 提供，许可为 Apache-2.0 WITH LLVM-exception。
-   本项目**不打包、不分发**这些二进制，只在运行时调用本机已安装的版本；
-   若你随本项目分发 Loom 运行时，请遵守其原始许可并保留其版权与许可声明。
-
-2. loom-fun/loom-skills（模板与移植方法论参考）许可为 MIT。
-   本项目的算子包生成逻辑为独立实现；运行时会从公开仓库下载模板包，
-   不在本仓库中分发这些模板。
-
-3. Python 运行时（安装包内置）为 PSF License。
-4. Microsoft Edge WebView2 Runtime 为 Microsoft 许可（随系统或由用户安装）。
+- AMD Loom 运行时（loom-serve / loom-compile / loom-check 等）
+  来源：ROCm/hrx-system、PyPI 包 hrx-loom　许可：Apache-2.0 WITH LLVM-exception
+- loom-fun/loom-skills 的模型模板　许可：MIT（运行时下载，不随仓库分发）
+- Python 运行时　许可：PSF
+- Microsoft Edge WebView2 Runtime　许可：Microsoft
