@@ -30,3 +30,6 @@ python/
 *.dll
 *.zip
 *.msi
+
+# 本地运行配置
+config.json

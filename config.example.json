@@ -1,11 +1,11 @@
 {
-  "loom_dir": "C:\\ai\\loom-gui\\engines\\loom\\0.3.0",
+  "loom_dir": "C:\\\\Loom\\\\engines\\\\loom\\\\0.3.0",
   "lang": "zh",
   "manager_port": 8788,
   "serve_port": 18080,
-  "device": "rdna://0",
+  "device": "amdgpu://?completion_spin_ns=4294967295",
   "default_engine": "loom",
-  "llama_server": "C:\\ai\\loom-gui\\engines\\llama\\b13171\\llama-server.exe",
+  "llama_server": "",
   "package_dirs": [
     "C:\\Users\\sft33\\.cache\\huggingface\\hub",
     "C:\\ai\\gufo-models"
