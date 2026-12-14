@@ -34,3 +34,8 @@ python/
 # 本地运行配置
 config.json
 CON
+_*.py
+_*.ps1
+*.bak*
+nohup.out
+_tray_*.png
