@@ -173,4 +173,10 @@ Win11 默认把新图标收进「^」；也不要把程序放在受限目录里�
 
 ## 许可
 
-License 待定。
+本项目采用 **Apache License 2.0**（见 [LICENSE](LICENSE)）。
+
+选择它的原因：上游 AMD Loom 运行时（`hrx-loom` / ROCm/hrx-system）使用 `Apache-2.0 WITH LLVM-exception`，Apache-2.0 与之兼容，也便于商业与二次分发。
+
+第三方组件说明见 [NOTICE](NOTICE)：
+- Loom 运行时由 AMD 提供，本项目**不打包、不分发**，只在运行时调用本机已安装版本
+- loom-fun/loom-skills（模板与方法论参考）为 MIT，模板包在运行时下载，不在本仓库分发

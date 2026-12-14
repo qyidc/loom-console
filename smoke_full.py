@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 qyidc
 # -*- coding: utf-8 -*-
 """loom-gui 全链路冒烟测试（覆盖 导入 → 生成算子 → 加载 → 对话 → 卸载）。
 

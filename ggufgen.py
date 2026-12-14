@@ -1,4 +1,6 @@
 #!/usr/bin/env python
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 qyidc
 # -*- coding: utf-8 -*-
 """
 GGUF → Loom 算子包生成器

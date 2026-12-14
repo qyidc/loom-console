@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 qyidc
 # -*- coding: utf-8 -*-
 """loom-gui 冒烟测试：验证管理器关键端点与一次真实对话。
 

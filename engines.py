@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 qyidc
 """引擎下载/自更新：Loom（PyPI hrx-loom 轮子）与 llama.cpp（GitHub 发布包）。
 
 目标：全新机器不依赖 Lemonade——首次启动自动把两个引擎下载到本地
