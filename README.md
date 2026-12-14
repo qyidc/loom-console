@@ -174,3 +174,10 @@ Win11 默认把新图标收进「^」；也不要把程序放在受限目录里�
 ## 许可
 
 Apache License 2.0，见 [LICENSE](LICENSE)。第三方运行时（Loom、Python、WebView2）见 [NOTICE](NOTICE)。
+
+## 变更：稳定模式上下文 32K → 128K（2026-12-14）
+
+- 用户反馈：正常对话几轮后报 `400 CONTEXT_OVERFLOW`（当前包上下文 32768）。
+- 根因：稳定模式影子包把上下文**写死**成 32768，且影子包命名会递归叠加（`_stability__stability_…`）。
+- 修复：`serve.stability_ctx`（默认 131072）可配；影子包命名先剥掉已有的 `_stability_` 前缀，不再套娃。
+- 同时把 `gen_context` 调到 131072：重新生成的包 preset 为 262144（引擎上限），稳定模式实际按 128K 运行。

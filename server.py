@@ -1377,7 +1377,8 @@ def _stability_shadow(pkg, ctx=None, prefill=512):
     import json as _json, subprocess as _sp
     from pathlib import Path as _P
     src = _P(pkg)
-    dst = _P(load_config().get("generated_dir") or (HERE / "packages")) / ("_stability_" + src.name)
+    _base = src.name[11:] if src.name.startswith("_stability_") else src.name
+    dst = _P(load_config().get("generated_dir") or (HERE / "packages")) / ("_stability_" + _base)
     try:
         dst.mkdir(parents=True, exist_ok=True)
         for f in ("model.json", "llm_config.json", "tokenizer.json", "weights.loom",
@@ -1566,7 +1567,8 @@ def serve_start(pkg_path, device=None, pkgs=None, engine=None, force=False):
         if (engine or "loom") == "loom" and pkg_path and _stab:
             # 默认按模型卡里的 preset 走（保留 MTP 投机解码，实测 73 t/s）；
             # 只有显式开启「稳定模式」或崩溃自动降级时才做 draft=0 的影子包。
-            pkg_path = _stability_shadow(pkg_path, ctx=32768, prefill=512)
+            _stab_ctx = int((_sc.get("stability_ctx") or 131072))
+            pkg_path = _stability_shadow(pkg_path, ctx=_stab_ctx, prefill=512)
     except Exception as e:
         log("[stability] 应用失败: %s" % e)
     if engine != "llama" and pkg_path:
