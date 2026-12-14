@@ -1,0 +1,5 @@
+kernel.def
+export("g_f")
+@g_f(rows: index) {
+  %c = index.constant 1 : index
+}

@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loom 管理台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%B6%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/static/style.css?v=27h" />
+<link rel="stylesheet" href="/static/loom-extra.css?v=27h" />
+</head>
+<body>
+<div id="app">
+  <!-- ================= 侧边栏 ================= -->
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-owl">🧶</div>
+      <div>
+        <div class="brand-name">Loom <span class="brand-light">管理台</span></div>
+        <div class="brand-sub">本地推理引擎 · 算子工作台</div>
+      </div>
+    </div>
+
+    <div class="side-block grow">
+      <div class="side-head">
+        <span>模型包</span>
+        <button id="btn-refresh-models" class="icon-btn" title="刷新模型列表">⟳</button>
+      </div>
+      <div id="model-list" class="model-list">
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+      </div>
+    </div>
+
+    <div class="side-block">
+      <div class="side-head"><span>引擎状态</span><span id="engine-phase-dot" class="dot"></span></div>
+      <div id="engine-status" class="engine-status">加载中…</div>
+    </div>
+
+    <div class="side-block">
+      <details id="custom-launch">
+        <summary class="side-head" style="cursor:pointer;user-select:none"><span>空启动 / 自定义</span><span class="tag">高级</span></summary>
+        <div class="custom-form">
+          <label class="cf-item">设备 URI
+            <input id="cl-device" value="rdna://0" />
+          </label>
+          <button id="cl-start-empty" class="btn small full" style="margin-top:6px">空启动 loom-serve</button>
+          <div class="model-desc" style="margin-top:6px;line-height:1.5">空启动后可在「模型包」页点「加载」按需注册模型（等价于 <code>loom-serve --device=URI</code>）。</div>
+        </div>
+      </details>
+    </div>
+
+    <div class="side-foot">
+      <button id="btn-settings" class="btn ghost full"><span>⚙</span> 设置</button>
+      <div class="side-ver" id="side-ver">v…</div>
+    </div>
+  </aside>
+
+  <!-- ================= 主区域 ================= -->
+  <main id="main">
+    <nav id="tabs">
+      <button class="tab active" data-tab="packages">📦 模型包</button>
+      <button class="tab" data-tab="chat">💬 对话</button>
+      <button class="tab" data-tab="kernels">🧩 算子工作台</button>
+      <button class="tab" data-tab="monitor">📊 监控</button>
+      <button class="tab" data-tab="logs">📜 日志</button>
+      <div class="tab-spacer"></div>
+      <div id="conn-pill" class="pill">未加载模型</div>
+      <button id="btn-theme" class="icon-btn" title="切换浅色 / 深色" style="margin-left:10px">🌙</button>
+    </nav>
+
+    <div id="crash-banner" class="crash-banner hidden"></div>
+
+    <!-- ---------- 模型包 ---------- -->
+    <section id="tab-packages" class="tab-panel active">
+      <div class="pk-wrap">
+        <div class="pk-info">
+          <div class="pk-info-item"><span class="k">loom-serve</span><span id="pk-version" class="v">…</span></div>
+          <div class="pk-info-item"><span class="k">设备</span><span id="pk-device" class="v">…</span></div>
+          <div class="pk-info-item"><span class="k">显存 / 内存</span><span id="pk-budget" class="v">…</span></div>
+          <div class="pk-info-item"><span class="k">状态</span><span id="pk-phase" class="v">…</span></div>
+        </div>
+        <div class="pk-toolbar">
+          <button id="btn-import-gguf" class="btn small primary">＋ 导入本地 GGUF</button>
+          <button id="btn-gen-gguf" class="btn small ghost">从 GGUF 生成算子包</button>
+          <button id="btn-download" class="btn small ghost">下载模型</button>
+          <button id="btn-multi" class="btn small ghost">多模型并行</button>
+          <span class="muted" style="font-size:12px">导入 = 建包目录并链接权重；生成 = 复用同架构模板编译算子与 model.json</span>
+        </div>
+        <div id="pkg-grid" class="pkg-grid"></div>
+        <div id="pkg-empty" class="hint hidden">没有找到 Loom 模型包。可在「设置」里添加模型包目录（HF 缓存 <code>models--*</code> 或直接含 model.json 的目录）。</div>
+      </div>
+    </section>
+
+    <!-- ---------- 对话 ---------- -->
+    <section id="tab-chat" class="tab-panel">
+      <div id="chat-scroll" class="chat-scroll">
+        <div id="chat-empty" class="chat-empty">
+          <div class="empty-owl">🧶</div>
+          <h2>从左侧加载模型，开始对话</h2>
+          <p>点击模型卡片上的「加载」按钮即可启动 loom-serve 并载入模型。<br />支持流式输出与思考过程。</p>
+        </div>
+        <div id="messages"></div>
+      </div>
+
+      <div class="composer-wrap">
+        <div id="params-panel" class="params-panel hidden">
+          <div class="pp-head">
+            <span>对话参数</span>
+            <button id="btn-params-reset" class="link-btn">恢复默认</button>
+          </div>
+          <div class="pp-grid">
+            <label class="pp-item">
+              <span class="pp-name">温度 <em>temperature</em></span>
+              <div class="pp-row"><input type="range" id="p-temperature" min="0" max="2" step="0.05" /><span class="pp-val" id="v-temperature"></span></div>
+            </label>
+            <label class="pp-item">
+              <span class="pp-name">Top-P</span>
+              <div class="pp-row"><input type="range" id="p-top_p" min="0.05" max="1" step="0.01" /><span class="pp-val" id="v-top_p"></span></div>
+            </label>
+            <label class="pp-item">
+              <span class="pp-name">最大输出 <em>-1=按上下文自动</em></span>
+              <div class="pp-row"><input type="number" id="p-max_tokens" min="-1" max="131072" step="1" /></div>
+            </label>
+            <label class="pp-item">
+              <span class="pp-name">思考模式</span>
+              <div class="pp-row">
+                <select id="p-think">
+                  <option value="auto">自动</option>
+                  <option value="off">关闭</option>
+                  <option value="on">开启</option>
+                </select>
+              </div>
+            </label>
+            <label class="pp-item">
+              <span class="pp-name">推理强度</span>
+              <div class="pp-row">
+                <select id="p-reasoning_effort">
+                  <option value="auto">自动</option>
+                  <option value="minimal">minimal</option>
+                  <option value="low">low</option>
+                  <option value="medium">medium</option>
+                  <option value="high">high</option>
+                  <option value="xhigh">xhigh</option>
+                </select>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="composer">
+          <button id="btn-params" class="icon-btn" title="对话参数">🎛</button>
+          <textarea id="input" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+          <button id="btn-send" class="btn send" disabled>发送</button>
+          <button id="btn-stop" class="btn danger hidden">停止</button>
+        </div>
+        <div id="chat-meta" class="chat-meta"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 算子工作台（GGUF → 算子包） ---------- -->
+    <section id="tab-kernels" class="tab-panel">
+      <div class="kb-wrap">
+        <div class="kb-side">
+          <div class="side-head"><span>本机 GGUF</span><button id="btn-gguf-refresh" class="icon-btn" title="刷新">⟳</button></div>
+          <div id="gguf-files" class="kb-files"></div>
+          <div class="side-head" style="margin-top:8px"><span>可用模板包</span></div>
+          <div id="tpl-files" class="kb-files"></div>
+        </div>
+        <div class="kb-main">
+          <div class="gen-head">
+            <div class="gen-title">从 GGUF 生成 Loom 算子包</div>
+            <div class="gen-sub">选择任意本地 GGUF 主模型 → 检查架构 → 自动复用同架构模板，编译 .loom 算子程序并生成 model.json。权重以硬链接接入，零拷贝。</div>
+          </div>
+          <div class="gen-row">
+            <input id="gen-path" class="field wide" placeholder="GGUF 文件路径（可点击左侧文件自动填入）" />
+          </div>
+          <div class="gen-row">
+            <button id="btn-gen-check" class="btn ghost">检查</button>
+            <button id="btn-gen-generate" class="btn primary">生成算子包</button>
+            <button id="btn-gen-import" class="btn ghost">仅导入（不生成算子）</button>
+            <label class="chk"><input type="checkbox" id="gen-force" /> 允许量化不匹配（可能不可用）</label>
+          </div>
+          <div class="gen-row">
+            <label class="gen-label">模板</label>
+            <select id="gen-template"><option value="">自动匹配同架构模板</option></select>
+            <label class="gen-label">包名</label>
+            <input id="gen-name" class="field" placeholder="默认取 GGUF 文件名" />
+          </div>
+          <div id="gen-info" class="gen-info hidden"></div>
+          <pre id="gen-console" class="kb-console">（等待操作）</pre>
+
+          <details class="kb-adv">
+            <summary>高级：手动编译 / 检查 / 运行单个 .loom 算子</summary>
+            <div class="kb-toolbar" style="margin-top:8px">
+              <span id="kb-current" class="kb-current">templates/row_scale.loom</span>
+              <select id="kb-target" title="编译目标">
+                <option value="amdgpu:gfx1151">amdgpu:gfx1151 (Strix Halo)</option>
+                <option value="amdgpu:gfx1201">amdgpu:gfx1201 (R9700)</option>
+              </select>
+              <select id="kb-format" title="产物格式">
+                <option value="amdgpu-hsaco">amdgpu-hsaco</option>
+                <option value="spirv">spirv</option>
+                <option value="vm">vm</option>
+                <option value="x86-elf">x86-elf</option>
+              </select>
+              <button id="btn-kb-save" class="btn small">保存</button>
+              <button id="btn-kb-saveas" class="btn small ghost">另存为</button>
+              <button id="btn-kb-compile" class="btn small primary">编译</button>
+              <button id="btn-kb-check" class="btn small ghost">检查</button>
+            </div>
+            <textarea id="kb-editor" class="kb-editor" spellcheck="false" placeholder="// 从工作区选择文件，或直接粘贴 .loom 源码"></textarea>
+            <div class="kb-runbar">
+              <label>root <input id="kb-root" placeholder="g_row_scale_f16" /></label>
+              <label>workgroups <input id="kb-wg" placeholder="4,1,1" /></label>
+              <label>device <input id="kb-device" value="rdna://0" /></label>
+              <button id="btn-kb-run" class="btn small primary">▶ 运行 (GPU)</button>
+              <button id="btn-kb-clear" class="link-btn">清空输出</button>
+            </div>
+            <textarea id="kb-inputs" class="kb-inputs" rows="3" spellcheck="false" placeholder="每行一个参数（value:/buffer:）&#10;value:i32=4&#10;value:i32=256&#10;buffer:4x256xf32=0.1&#10;buffer:4x2xf32=0&#10;buffer:4x256xf16"></textarea>
+            <pre id="kb-console" class="kb-console">（输出）</pre>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 监控 ---------- -->
+    <section id="tab-monitor" class="tab-panel">
+      <div class="monitor-wrap">
+        <div class="gauge-row" id="gauges"></div>
+        <div class="section-title">引擎面板 <em style="font-weight:400;color:var(--dim);font-size:12px">对应 loom-serve 自带 /dashboard/ 的中文版</em></div>
+        <div class="card wide" id="engine-panel">
+          <div class="empty">引擎未启动</div>
+        </div>
+
+        <div class="section-title">服务与硬件</div>
+        <div class="cards-row">
+          <div class="card wide" id="throughput-card">
+            <div class="card-title">吞吐 · 会话 <span class="tag">loom-serve</span></div>
+            <div id="throughput-body" class="tp-body"><div class="model-desc">引擎未运行或暂无指标</div></div>
+          </div>
+          <div class="card" id="server-card"></div>
+          <div class="card" id="device-card"></div>
+          <div class="card" id="hardware-card"></div>
+          <div class="card">
+            <div class="card-title">内置看板 <span class="tag">loom-serve</span></div>
+            <div class="model-desc">loom-serve 自带 /dashboard/ 实时看板，可直接在浏览器打开。</div>
+            <div class="actions"><a id="dashboard-link" class="btn small" href="#" target="_blank" rel="noopener">打开 /dashboard/</a></div>
+          </div>
+          <div class="card wide" id="api-info-card">
+            <div class="card-title">API 信息 <span class="tag">OpenAI 兼容</span></div>
+            <div class="model-desc">OpenAI 兼容接口，客户端填「Base URL（推荐）」即可；该入口会自动按上下文裁剪 max_tokens 并返回中文错误。直连 loom-serve 也可用，但不做保护。</div>
+            <div id="api-info-body"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 日志 ---------- -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="logs-head">
+        <span>loom-serve 输出日志</span>
+        <div class="logs-actions">
+          <label class="chk"><input type="checkbox" id="log-autoscroll" checked /> 自动滚动</label>
+          <button id="btn-refresh-logs" class="btn ghost small">刷新</button>
+        </div>
+      </div>
+      <pre id="log-view" class="log-view">（暂无日志）</pre>
+    </section>
+
+    <!-- ---------- 设置 ---------- -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="settings-wrap">
+        <div class="ver-bar"><span class="ver-badge" id="app-ver">v…</span>
+          <span class="ver-note">Loom 管理台 · 桌面客户端 + 内置后端</span>
+          <button class="btn ghost small" id="btn-check-ver" style="margin-left:auto">检查更新</button></div>
+        <div class="section-title">引擎（自带下载，无需第三方管理工具）</div>
+        <div class="cfg-row"><label>Loom 运行时 <em>loom-serve</em></label>
+          <div class="eng-line"><span id="eng-loom-state" class="eng-state">检测中…</span>
+            <button class="btn ghost small" id="btn-install-loom">下载/更新</button></div></div>
+        <div class="cfg-row"><label>llama 运行时 <em>llama-server</em></label>
+          <div class="eng-line"><span id="eng-llama-state" class="eng-state">检测中…</span>
+            <button class="btn ghost small" id="btn-install-llama">下载/更新</button></div></div>
+        <div class="cfg-hint" id="eng-hint">首次启动会自动下载缺失的引擎；也可在此手动更新到最新版。</div>
+        <div class="section-title">通用</div>
+        <div class="cfg-row"><label>Loom 运行时目录 <em>loom_dir</em></label><input id="cfg-loom-dir" class="field wide" /></div>
+        <div class="cfg-row"><label>管理器端口 <em>manager_port</em></label><input id="cfg-manager-port" class="field" type="number" /></div>
+        <div class="cfg-row"><label>引擎端口 <em>serve_port</em></label><input id="cfg-serve-port" class="field" type="number" /></div>
+        <div class="cfg-row"><label>默认设备 <em>device</em></label><input id="cfg-device" class="field" /></div>
+        <div class="cfg-row"><label>推理引擎 <em>default_engine</em></label>
+          <select id="cfg-engine" class="field">
+            <option value="loom">loom-serve（默认，AMD 原生，速度更快）</option>
+            <option value="llama">llama.cpp（兼容性好，速度约 loom 的 1/2）</option>
+          </select>
+        </div>
+        <div class="cfg-row"><label>llama-server 路径 <em>llama_server</em></label><input id="cfg-llama" class="field" placeholder="留空自动探测（Lemonade / _gufo_lm）" /></div>
+        <div class="cfg-row"><label>显存预算 (GB) <em>serve.memory_bytes_gb</em></label><input id="cfg-memory" class="field" type="number" min="0" step="1" placeholder="0 = 自动（显存 × 1.5）" /></div>
+        <div class="cfg-row"><label>稳定模式 <em>serve.stability_mode</em></label>
+          <label class="chk"><input type="checkbox" id="cfg-stability" /> 启动时自动降配（上下文 32K / 预填充 512 / 关闭投机解码）</label>
+</div>
+        <div class="cfg-row"><label>投机解码 MTP <em>speculative</em></label>
+          <label class="chk"><input type="checkbox" id="cfg-spec" /> 启用 MTP 推测解码（实测本机更慢：~57 t/s vs ~67 t/s）</label>
+        </div>
+        <div class="cfg-row"><label>下载目录 <em>download_dir</em></label><input id="cfg-download-dir" class="field wide" placeholder="留空 = models/downloads" /></div>
+        <div class="section-title">模型仓库</div>
+        <div class="cfg-row"><label>默认仓库 <em>repo</em></label>
+          <select id="cfg-repo" class="field">
+            <option value="hf">Hugging Face</option>
+            <option value="ms">魔塔 ModelScope</option>
+          </select>
+        </div>
+        <div class="cfg-row"><label>魔塔 Token <em>ms_token</em></label><input id="cfg-ms-token" class="field wide" type="password" placeholder="可选：modelscope.cn 登录后复制 access token，用于魔塔仓库搜索" /></div>
+        <div class="section-title">模型包目录（每行一个）</div>
+        <textarea id="cfg-pkg-dirs" class="kb-inputs" rows="4" spellcheck="false" placeholder="C:\Users\...\huggingface\hub"></textarea>
+        <div class="cfg-row" style="margin-top:10px"><label>生成目录 <em>generated_dir</em></label><input id="cfg-gen-dir" class="field wide" /></div>
+        <div class="cfg-row"><label>生成包上下文 <em>gen_context</em></label>
+          <select id="cfg-gen-ctx" class="field">
+            <option value="32768">32k（最省内存）</option>
+            <option value="65536">64k</option>
+            <option value="131072">128k</option>
+            <option value="262144">256k</option>
+            <option value="524288">512k</option>
+            <option value="1048576">1M（原生上限）</option>
+          </select>
+        </div>
+        <div class="cfg-row"><label>单次生成上限 <em>chat.max_tokens_cap</em></label>
+          <input id="cfg-mtcap" class="field" inputmode="numeric" placeholder="32768；填 0 = 不限（只受上下文剩余额度约束）" />
+        </div>
+        <div class="section-title" style="margin-top:14px">组件与更新</div>
+        <div class="comp-card">
+          <table class="comp-table">
+            <thead><tr><th>组件</th><th>当前版本</th><th>最新版本</th><th>状态</th><th></th></tr></thead>
+            <tbody>
+              <tr>
+                <td><b>loom-serve</b><div class="comp-sub">AMD Loom 推理引擎（.loom 程序运行时）</div></td>
+                <td id="comp-loom-cur">—</td>
+                <td id="comp-loom-latest">—</td>
+                <td><span id="comp-loom-state" class="tag">—</span></td>
+                <td class="comp-act"><button id="btn-comp-loom" class="btn ghost" disabled>升级</button></td>
+              </tr>
+              <tr>
+                <td><b>llama-server</b><div class="comp-sub">llama.cpp 兼容引擎（ROCm 构建）</div></td>
+                <td id="comp-llama-cur">—</td>
+                <td id="comp-llama-latest">—</td>
+                <td><span id="comp-llama-state" class="tag">—</span></td>
+                <td class="comp-act"><button id="btn-comp-llama" class="btn ghost" disabled>升级</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="comp-foot">
+            <button id="btn-comp-check" class="btn ghost">检查更新</button>
+            <span id="comp-msg" class="comp-msg"></span>
+          </div>
+        </div>
+        <div class="section-title" style="margin-top:14px">已隐藏的模型（仅移除列表，文件仍在）</div>
+        <div id="hidden-list" class="hidden-block">无</div>
+      </div>
+      <div class="settings-foot">
+        <div class="sf-hint">设置保存后立即生效（除管理器端口外，重启管理器后生效）。</div>
+        <div class="sf-btns">
+          <button id="btn-cfg-save" class="btn primary">保存设置</button>
+          <button id="btn-cfg-shutdown" class="btn danger ghost">退出管理器</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 下载模型 -->
+<div id="dl-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-head"><b>下载模型</b><span class="muted" style="font-size:12px">HF / 魔塔 · 下载 GGUF 后自动生成算子包（自动同步下载同仓库 MTP 头）</span><button class="icon-btn" id="dl-close">×</button></div>
+    <div class="dl-row">
+      <select id="dl-source" class="field">
+        <option value="hf">Hugging Face</option>
+        <option value="ms">魔塔 ModelScope</option>
+      </select>
+      <input id="dl-query" class="field grow" placeholder="搜索仓库，例如 Qwen3.5-4B 或 Qwen/Qwen3.5-4B-MTP-GGUF" />
+      <button id="dl-search" class="btn primary">搜索</button>
+    </div>
+    <div id="dl-repos" class="dl-list"></div>
+    <div id="dl-files" class="dl-files"></div>
+    <div id="dl-progress" class="dl-progress hidden">
+      <div class="bar"><div id="dl-bar" class="fill"></div></div>
+      <span id="dl-text" class="muted"></span>
+    </div>
+  </div>
+</div>
+
+<!-- 多模型并行 -->
+<div id="multi-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-head"><b>多模型并行</b><span class="muted" style="font-size:12px">勾选的包会在同一次启动中全部加载（显存/内存允许时）</span><button class="icon-btn" id="multi-close">×</button></div>
+    <div id="multi-list" class="dl-list"></div>
+    <div class="actions" style="margin-top:12px">
+      <button id="multi-start" class="btn primary">启动并加载所选</button>
+      <span class="muted" style="font-size:12px">注意：会先停止当前引擎</span>
+    </div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+<div id="toast" class="toast hidden"></div>
+</body>
+</html>

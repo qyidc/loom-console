@@ -1,0 +1,32 @@
+# 运行时产物与大型权重（不入库）
+logs/
+desktop/*.WebView2/
+desktop/*.log
+__pycache__/
+_attic/
+packages/
+models/
+templates/
+kernels/out/
+*.gguf
+*.loombc
+*.hsaco
+*.bak_v*
+*.bak-*
+
+# 本地临时
+watch_console*.log
+tmp_gpu_counters.ps1
+.brooks-lint-history.json
+
+# 引擎二进制与本地安装产物（源码仓库不收录）
+engines/
+installer/
+_installer/
+stage/
+dist/
+python/
+*.exe
+*.dll
+*.zip
+*.msi

@@ -1,0 +1,40 @@
+{
+  "loom_dir": "C:\\ai\\loom-gui\\engines\\loom\\0.3.0",
+  "lang": "zh",
+  "manager_port": 8788,
+  "serve_port": 18080,
+  "device": "rdna://0",
+  "default_engine": "loom",
+  "llama_server": "C:\\ai\\loom-gui\\engines\\llama\\b13171\\llama-server.exe",
+  "package_dirs": [
+    "C:\\Users\\sft33\\.cache\\huggingface\\hub",
+    "C:\\ai\\gufo-models"
+  ],
+  "generated_dir": "C:\\ai\\loom-gui\\packages",
+  "hidden_packages": [
+    "C:\\Users\\sft33\\.cache\\huggingface\\hub\\models--loom-fun--Qwen4-35B-A3B-UD-Q4_K_XL-loom\\snapshots\\8383c6a00c9909cba3e0ff5d92e232bc91f8031b",
+    "C:\\Users\\sft33\\.cache\\huggingface\\hub\\models--loom-fun--bartowski-Qwen3.8-27B-loom\\snapshots\\ff5e23f9730c32e7f2b371c9dc58425367a3e8ee",
+    "C:\\Users\\sft33\\.cache\\huggingface\\hub\\models--loom-fun--Qwen-Qwen4-35B-A3B-loom\\snapshots\\c1525e8540e6ec8e87fcfcb6f78008121180a5ea",
+    "C:\\Users\\sft33\\.cache\\huggingface\\hub\\models--loom-fun--Qwen-Qwen4-35B-A3B-loom\\snapshots\\807a999fec6b69c119c64e624366cd482c56dcb0"
+  ],
+  "templates_dir": "C:\\ai\\loom-gui\\templates",
+  "repo": "ms",
+  "theme": "light",
+  "gen_context": 262144,
+  "serve": {
+    "auto_recover": true,
+    "auto_recover_cooldown": 90,
+    "memory_bytes_gb": 0
+  },
+  "download_dir": "",
+  "engine_dir": "C:\\ai\\loom-gui\\engines",
+  "auto_update_engines": true,
+  "chat": {
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_tokens": -1,
+    "thinking": true,
+    "max_tokens_cap": 32768
+  },
+  "ms_token": ""
+}
