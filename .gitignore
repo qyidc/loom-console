@@ -39,3 +39,5 @@ _*.ps1
 *.bak*
 nohup.out
 _tray_*.png
+*.log
+server.py.bak*
