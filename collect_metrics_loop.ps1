@@ -1,4 +1,4 @@
-param([string]$OutFile = "C:\ai\loom-gui\logs\metrics-latest.json")
+param([string]$OutFile = "$env:LOCALAPPDATA\LoomConsole\logs\metrics-latest.json")
 $ErrorActionPreference = "SilentlyContinue"
 
 $memType = @"

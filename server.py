@@ -108,7 +108,7 @@ def _detect_loom_dir():
     if la:
         cands.append(Path(la) / "Lemonade" / "bin" / "loom" / "releases")
     cands += [Path.home() / ".cache" / "lemonade" / "bin" / "loom" / "releases",
-              Path(r"C:\ai\_gufo_lm")]
+              Path.home() / "_gufo_lm"]
     for c in cands:
         try:
             for d in sorted(c.iterdir(), reverse=True):
@@ -1214,8 +1214,8 @@ def _kill_pid(pid):
 
 
 LLAMA_CANDIDATES = [
-    r"C:\Users\sft33\.cache\lemonade\bin\llamacpp\rocm-stable\llama-server.exe",
-    r"C:\ai\_gufo_lm\llama-server.exe",
+    str(Path.home() / ".cache/lemonade/bin/llamacpp/rocm-stable/llama-server.exe"),
+    str(Path.home() / "_gufo_lm/llama-server.exe"),
 ]
 
 
