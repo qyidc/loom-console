@@ -173,7 +173,7 @@ loom-gui/
 - **加载后对话报 `model 'default' was not found` / `select a preset explicitly`**：v2.2 已修
   （生成/导入的 `model.json` 补齐顶层 `services` 与 `presets`，`loom-serve` 启动带 `--preset=chat`；
   对话代理自动从 `/v1/models` 解析真实模型 id）。重生成一次包即可。
-- **对话验证**：用 Qwen3.5-4B（`C:\ai\loom-gui\models\Qwen3.5-4B-Q4_K_M.gguf`）生成的包实测可用——
+- **对话验证**：用 Qwen3.5-4B（`<repo>\models\Qwen3.5-4B-Q4_K_M.gguf`）生成的包实测可用——
   `loom-serve` 加载后 `/v1/chat/completions` 正常返回；4B 属小模型，首 token 快、输出质量有限，仅作连通性验证。
 - **MTP 投机**：模板包的 `weights.loom` 含 `blk.40.nextn` 时，若没有可用的 MTP 头会报
   `no parameter found in index with key 'blk.40.nextn.enorm.weight'`；官方 Qwen4 包自带 `mtp-*.gguf`，
@@ -232,7 +232,7 @@ loom-gui/
 ### 2. 给模型包换更大的上下文
 loom-serve 的可用上下文由包的 `model.json → presets.chat.execution.context_capacity` 决定。改法（已验证 32K → 128K）：
 1. 复制包目录（权重用硬链接，不占额外磁盘）：
-   `python -c "import os,shutil;src=r'C:\ai\loom-gui\packages\uncensored-q4km';dst=src+'-128k';(os.makedirs(dst,exist_ok=True))"`
+   `python -c "import os,shutil;src=r'<repo>\packages\uncensored-q4km';dst=src+'-128k';(os.makedirs(dst,exist_ok=True))"`
 2. 改 `model.json` 的 `presets.chat.execution.context_capacity = 131072`（同时改 `model.id`/`name` 以免重名），`llm_config.json` 的 `context_length` 可选。
 3. 在界面「模型包」页点该包的「加载」，`/v1/status` 会显示 `context_length: 131072`。
 4. 也可以直接在设置里选「生成包上下文」（32K/64K/128K/256K/1M）后用「从 GGUF 生成算子包」重新生成一个新包。
@@ -353,7 +353,7 @@ IREE HAL device event: type=driver_failure severity=error sequence=0
 
 ### llama.cpp 后端（可选）
 - 设置页新增「推理引擎」：`loom`（默认，AMD 原生，吞吐约为 llama 的 2 倍）或 `llama`（兼容 GO 后端）。
-- llama-server 自动探测：`C:\Users\sft33\.cache\lemonade\bin\llamacpp\rocm-stable\llama-server.exe`、`C:\ai\_gufo_lm\llama-server.exe`；也可在设置里手动指定。
+- llama-server 自动探测：`%USERPROFILE%\.cache\lemonade\bin\llamacpp\rocm-stable\llama-server.exe`、`C:\ai\_gufo_lm\llama-server.exe`；也可在设置里手动指定。
 - 启动参数：`-m <主GGUF> -c <上下文> --host 127.0.0.1 --port <serve_port> -ngl 999 --alias <包名> --parallel 1`；`/health` 就绪检测，`/v1/models` + `/v1/chat/completions` 均走 OpenAI 兼容。
 - 切换后状态栏显示「llama 运行中」，模型卡「加载」按当前引擎启动；loom 与 llama 共用同一端口，切换前自动停旧进程。
 
@@ -550,12 +550,12 @@ python smoke_test.py --no-chat  REM 只测接口
 **现象**：点 X 能隐藏、Ctrl+Alt+L 能召回、模型也在跑，但**托盘区看不到图标**。
 
 **根因（两层）**
-1. `C:\ai\loom-gui` 下的文件带 **Low 完整性标签**（沙箱写文件留下的 `Mandatory Label\Low Mandatory Level:(I)(NW)`），Windows 会按可执行文件的标签把进程降为低完整性（日志 `BuildTray: ok IL=1000`）。**低完整性进程调用 Shell_NotifyIcon 会被系统静默丢弃**——托盘图标创建"成功"但根本不出现。
+1. `<repo>` 下的文件带 **Low 完整性标签**（沙箱写文件留下的 `Mandatory Label\Low Mandatory Level:(I)(NW)`），Windows 会按可执行文件的标签把进程降为低完整性（日志 `BuildTray: ok IL=1000`）。**低完整性进程调用 Shell_NotifyIcon 会被系统静默丢弃**——托盘图标创建"成功"但根本不出现。
 2. 低完整性下 `PromoteTrayIcon` 写注册表也被拒（`不允许所请求的注册表访问权`），即使图标进了通知区也会被折叠到"隐藏的图标"浮层。
 
 **修复**
 - 桌面壳**安装到 `%LOCALAPPDATA%\LoomConsole\`**（无 Low 标签 → 进程以 Medium IL=2000 运行）；
-- 该目录放 `loom-root.txt`（内容 `C:\ai\loom-gui`）指向应用目录；外壳已支持 `loom-root.txt` / 环境变量 `LOOM_GUI_ROOT`，不再依赖"exe 在应用树里"；
+- 该目录放 `loom-root.txt`（内容 `<repo>`）指向应用目录；外壳已支持 `loom-root.txt` / 环境变量 `LOOM_GUI_ROOT`，不再依赖"exe 在应用树里"；
 - 安装目录需带 `Microsoft.Web.WebView2.Core.dll`、`Microsoft.Web.WebView2.WinForms.dll`、`WebView2Loader.dll`（缺了会弹"启动失败：未能加载程序集"）；
 - 新增桌面快捷方式「Loom Console」；`start-loom-gui.bat` 优先启动新位置。
 
@@ -563,8 +563,8 @@ python smoke_test.py --no-chat  REM 只测接口
 `BuildTray: ok IL=2000` / `PromoteTrayIcon: 12179169818450577706` / `RegisterHotKey Ctrl+Alt+L = True`，
 任务栏托盘区**出现幽灵图标**（loom.ico 就是青色小幽灵），点 X 隐藏、热键召回均正常。
 
-**注意**：`C:\ai\loom-gui\desktop\Loom Console.exe` 仍是低完整性副本，**请从桌面快捷方式或 `%LOCALAPPDATA%\LoomConsole\` 启动**；如需彻底修掉旧副本，需要管理员执行
-`icacls "C:\ai\loom-gui" /setintegritylevel (OI)(CI)Medium /T`。
+**注意**：`<repo>\desktop\Loom Console.exe` 仍是低完整性副本，**请从桌面快捷方式或 `%LOCALAPPDATA%\LoomConsole\` 启动**；如需彻底修掉旧副本，需要管理员执行
+`icacls "<repo>" /setintegritylevel (OI)(CI)Medium /T`。
 
 ## v40：正式安装包（NSIS）
 
@@ -582,7 +582,7 @@ installer/
 安装脚本做的事：
 - 以**当前用户**安装（`RequestExecutionLevel user`，不弹 UAC）到 `%LOCALAPPDATA%\LoomConsole`；
 - 复制 exe、`Microsoft.Web.WebView2.Core.dll`、`Microsoft.Web.WebView2.WinForms.dll`、`WebView2Loader.dll`、`loom.ico`、`README.md`；
-- 若已有 `loom-root.txt` 保留不动，否则自动探测 `C:\ai\loom-gui\server.py` 并写入该路径（找不到则写安装目录）；
+- 若已有 `loom-root.txt` 保留不动，否则自动探测 `<repo>\server.py` 并写入该路径（找不到则写安装目录）；
 - 桌面 + 开始菜单快捷方式，注册到「应用和功能」（HKCU Uninstall，含 QuietUninstallString）；
 - 安装时检测 `python` 与 WebView2 Evergreen 运行时，缺失则提示（不阻断）；
 - 卸载时先 `POST /api/serve/stop` 卸载所有模型、再 `POST /api/manager/shutdown` 关后端，最后结束客户端进程；**不删除模型目录**。
@@ -637,7 +637,7 @@ installer/
 
 ## v44：首次运行自适应（2026-12-13）
 
-以前 `DEFAULT_CONFIG` 里写死了我这台机器的 `C:\Users\sft33\.cache\...`，换台电脑装完会出现"找不到 loom、列表全空"。现在改成运行时探测：
+以前 `DEFAULT_CONFIG` 里写死了我这台机器的 `%USERPROFILE%\.cache\...`，换台电脑装完会出现"找不到 loom、列表全空"。现在改成运行时探测：
 
 - `_detect_loom_dir()`：依次找 `%LOCALAPPDATA%\Lemonade\bin\loom\releases\*`、`~/.cache/lemonade/...`、`C:\ai\_gufo_lm`，返回含 `loom-serve.exe` 的最新版本目录（找不到则为空，由设置页指定）。
 - `_detect_hf_hub()`：`HF_HOME` → `~/.cache/huggingface/hub`。
@@ -755,7 +755,7 @@ installer/
    - 已装 1.1.8，跑 1.2.3 → 无提示，直接进欢迎页 ✓
    - 已装 1.1.8，跑 1.0.0 → 「已安装的版本 v1.1.8 比当前安装包 v1.0.0 更新，继续安装会把应用【降级】…」✓
    - 安装后 `/api/version` 返回 `app_version` = `$INSTDIR\VERSION` 内容；1.2.2 安装后实测为 `1.2.2` ✓
-- 安装包：`C:\Users\sft33\Desktop\LoomConsole-Setup-1.2.3.exe`（11,674,054 B）；构建脚本 `_installer\build.ps1 -Ver <ver>`。
+- 安装包：`%USERPROFILE%\Desktop\LoomConsole-Setup-1.2.3.exe`（11,674,054 B）；构建脚本 `_installer\build.ps1 -Ver <ver>`。
 
 ## v53：性能回归修复——默认设备、MTP 与内存守卫（2026-12-13）
 

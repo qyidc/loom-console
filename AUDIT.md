@@ -1,4 +1,4 @@
-# Brooks Audit — C:\ai\loom-gui
+# Brooks Audit — <repo>
 
 > 架构审计 · 模式：Architecture Audit（brooks-audit）
 > 审计范围：server.py · ggufgen.py · web/ · desktop/LoomManager.cs · 补丁脚本 · 配置
